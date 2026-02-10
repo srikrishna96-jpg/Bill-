@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Sri Krishna Kiranam</title>
+
+<style>
+body{
+  margin:0;
+  font-family: Arial;
+  background: linear-gradient(135deg,#1d2671,#c33764);
+  color:white;
+}
+
+.header{
+  text-align:center;
+  padding:15px;
+  background:#ffcc00;
+  color:black;
+}
+
+.header img{
+  height:80px;
+  border-radius:10px;
+}
+
+.container{
+  padding:10px;
+}
+
+input,button{
+  width:100%;
+  font-size:20px;
+  padding:12px;
+  margin:6px 0;
+  border:none;
+  border-radius:8px;
+}
+
+input{
+  color:black;
+}
+
+button{
+  background:#4caf50;
+  color:white;
+  font-weight:bold;
+}
+
+.btnBlue{ background:#03a9f4; }
+.btnPink{ background:#e91e63; }
+.btnOrange{ background:#ff9800; color:black; }
+
+.box{
+  background:white;
+  color:black;
+  padding:10px;
+  border-radius:10px;
+  margin-bottom:10px;
+}
+
+.items button{
+  background:#9c27b0;
+  margin-bottom:5px;
+}
+
+.billBox{
+  background:#fff3cd;
+}
+
+.footer{
+  text-align:center;
+  margin-top:10px;
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- HEADER WITH LOGO (INTERFACE ONLY) -->
+<div class="header">
+  <img src="logo.jpg"><br>
+  <b>SRI KRISHNA KIRANAM<br>& GENERAL STORE</b>
+</div>
+
+<div class="container">
+
+<button class="btnBlue" onclick="showAdd()">➕ ADD ITEM</button>
+<button class="btnOrange" onclick="showDaily()">📊 DAILY SALES</button>
+
+<input id="search" placeholder="Enter Item Number" oninput="searchItem()">
+
+<div id="items" class="box items"></div>
+
+<!-- BILL SECTION -->
+<div class="box billBox">
+  <h3>🧾 BILL</h3>
+  <div id="bill"></div>
+  <h2>Total ₹ <span id="total">0</span></h2>
+  <button onclick="printBill()">🖨️ PRINT BILL</button>
+</div>
+
+<!-- ADD ITEM -->
+<div id="addBox" class="box" style="display:none">
+  <h3>Add Item</h3>
+  <input id="ino" placeholder="Item Number">
+  <input id="iname" placeholder="Item Name">
+  <input id="iprice" placeholder="Price">
+  <button class="btnPink" onclick="saveItem()">SAVE ITEM</button>
+</div>
+
+<!-- DAILY SALES -->
+<div id="dailyBox" class="box"></div>
+
+</div>
+
+<script>
+let items = JSON.parse(localStorage.getItem("items")) || [];
+let bill = [];
+let total = 0;
+let billNo = Number(localStorage.getItem("billNo") || 1);
+
+function showItems(){
+  let h="";
+  items.forEach(i=>{
+    h+=`<button onclick="addItem(${i.no})">${i.no}. ${i.name} ₹${i.price}</button>`;
+  });
+  document.getElementById("items").innerHTML = h;
+}
+
+function searchItem(){
+  let v = document.getElementById("search").value;
+  if(v===""){ showItems(); return; }
+  let f = items.filter(i => i.no == v);
+  let h="";
+  f.forEach(i=>{
+    h+=`<button onclick="addItem(${i.no})">${i.no}. ${i.name} ₹${i.price}</button>`;
+  });
+  document.getElementById("items").innerHTML = h;
+}
+
+function addItem(no){
+  let it = items.find(i=>i.no==no);
+  bill.push(it);
+  total += it.price;
+  updateBill();
+}
+
+function updateBill(){
+  let h="";
+  bill.forEach((i,n)=>{
+    h += `${n+1}. ${i.name} ₹${i.price}<br>`;
+  });
+  document.getElementById("bill").innerHTML = h;
+  document.getElementById("total").innerText = total;
+}
+
+function showAdd(){
+  document.getElementById("addBox").style.display="block";
+}
+
+function saveItem(){
+  let no = ino.value, name = iname.value, price = iprice.value;
+  if(!no || !name || !price){ alert("Fill all"); return; }
+  items.push({no:no,name:name,price:Number(price)});
+  localStorage.setItem("items", JSON.stringify(items));
+  ino.value = iname.value = iprice.value = "";
+  alert("Item Added");
+  showItems();
+}
+
+function saveDaily(amount){
+  let d = new Date().toISOString().slice(0,10);
+  let data = JSON.parse(localStorage.getItem("dailySales")) || {};
+  data[d] = (data[d] || 0) + amount;
+  localStorage.setItem("dailySales", JSON.stringify(data));
+}
+
+function showDaily(){
+  let data = JSON.parse(localStorage.getItem("dailySales")) || {};
+  let h = "<h3>Daily Sales</h3>";
+  for(let d in data){
+    h += `📅 ${d} : ₹${data[d]}<br>`;
+  }
+  document.getElementById("dailyBox").innerHTML = h || "No sales";
+}
+
+function printBill(){
+  saveDaily(total);
+  localStorage.setItem("billNo", ++billNo);
+  window.print();
+  bill = [];
+  total = 0;
+  updateBill();
+}
+
+showItems();
+</script>
+
+</body>
+</html>
